@@ -12,7 +12,7 @@ h1{color:#2dd4bf;font-size:22px;margin:0 0 4px}.sub{color:#94a3b8;margin:0 0 12p
 .msg{background:#0f172a;border-radius:8px;padding:10px;font-size:14px;white-space:pre-wrap}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
 .btn{border:0;border-radius:8px;padding:10px 14px;font-size:15px;cursor:pointer;text-decoration:none;color:#fff}
-.wa{background:#16a34a}.em{background:#0d9488}.ph{background:#475569}.cp{background:#334155}
+.wa{background:#16a34a}.em{background:#0d9488}.ph{background:#475569}.cp{background:#334155}.tg{background:#229ed9}
 .chk{font-size:15px}input[type=checkbox]{width:18px;height:18px;vertical-align:middle}
 </style></head><body>
 <h1>ReviewCleaning Outreach Tool</h1>
@@ -48,6 +48,11 @@ function render(d){
     if(p.contactType==="whatsapp"){
       const num=p.contact.replace(/\D/g,"");
       btn='<a class="btn wa" target="_blank" href="https://wa.me/'+num+'?text='+encodeURIComponent(p.message)+'">Open WhatsApp</a>';
+    }else if(p.contactType==="telegram"){
+      let link=p.contact.trim();
+      if(link.startsWith("@"))link="https://t.me/"+link.slice(1);
+      else if(!link.startsWith("http"))link="https://t.me/"+link;
+      btn='<a class="btn tg" target="_blank" href="'+esc(link)+'">Open Telegram</a>';
     }else if(p.contactType==="email"){
       btn='<a class="btn em" href="mailto:'+esc(p.contact)+'?subject='+encodeURIComponent(p.subject||"")+'&body='+encodeURIComponent(p.message)+'">Open Email</a>';
     }else{
