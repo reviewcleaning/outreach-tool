@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ReviewCleaning Outreach Tool</title>
+<style>
+body{font-family:Arial,sans-serif;background:#0f172a;color:#e2e8f0;margin:0;padding:16px}
+h1{color:#2dd4bf;font-size:22px;margin:0 0 4px}.sub{color:#94a3b8;margin:0 0 12px}
+#fetchBtn{background:#0d9488;color:#fff;border:0;border-radius:10px;padding:14px 20px;font-size:17px;cursor:pointer;width:100%}
+#status{color:#94a3b8;margin:10px 0}
+.card{background:#1e293b;border:1px solid #334155;border-radius:12px;padding:14px;margin:12px 0}
+.card.done{opacity:.5}h3{margin:0 0 4px}.meta{color:#94a3b8;margin:0 0 8px;font-size:14px}
+.msg{background:#0f172a;border-radius:8px;padding:10px;font-size:14px;white-space:pre-wrap}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.btn{border:0;border-radius:8px;padding:10px 14px;font-size:15px;cursor:pointer;text-decoration:none;color:#fff}
+.wa{background:#16a34a}.em{background:#0d9488}.ph{background:#475569}.cp{background:#334155}
+.chk{font-size:15px}input[type=checkbox]{width:18px;height:18px;vertical-align:middle}
+</style></head><body>
+<h1>ReviewCleaning Outreach Tool</h1>
+<p class="sub">Fetch dabayein, taza list aa jayegi. Open WhatsApp / Open Email se apni app khulegi, message likha hoga, Send aap dabayein ge. Roz 10 se zyada nahi.</p>
+<button id="fetchBtn" onclick="loadData()">Fetch / Taza Data Lao</button>
+<div id="status">Data load ho raha hai...</div>
+<div id="list"></div>
+<script>
+const DB="https://gist.githubusercontent.com/reviewcleaning/3c30c095efa9400db218c6f82ab2c575/raw/reviewcleaning-outreach.json";
+let MSGS=[];
+function esc(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+async function loadData(){
+  const st=document.getElementById("status");
+  st.textContent="Data load ho raha hai...";
+  try{
+    const r=await fetch(DB+"?t="+Date.now());
+    if(!r.ok)throw new Error(r.status);
+    const d=await r.json();
+    render(d);
+  }catch(e){
+    st.innerHTML="Data nahi aya. Internet check kar ke Fetch dobara dabayein.";
+  }
+}
+function render(d){
+  const list=document.getElementById("list");
+  MSGS=d.prospects.map(p=>p.message);
+  let sent=0;
+  list.innerHTML=d.prospects.map((p,i)=>{
+    const key="sent_"+p.contact+"_"+p.name;
+    const done=localStorage.getItem(key)==="1";
+    if(done)sent++;
+    let btn="";
+    if(p.contactType==="whatsapp"){
+      const num=p.contact.replace(/\D/g,"");
+      btn='<a class="btn wa" target="_blank" href="https://wa.me/'+num+'?text='+encodeURIComponent(p.message)+'">Open WhatsApp</a>';
+    }else if(p.contactType==="email"){
+      btn='<a class="btn em" href="mailto:'+esc(p.contact)+'?subject='+encodeURIComponent(p.subject||"")+'&body='+encodeURIComponent(p.message)+'">Open Email</a>';
+    }else{
+      btn='<a class="btn ph" href="tel:'+esc(p.contact)+'">Call '+esc(p.contact)+'</a>';
+    }
+    return '<div class="card'+(done?" done":"")+'" id="card'+i+'"><h3>'+esc(p.name)+'</h3>'
+      +'<p class="meta">'+esc(p.category)+" | "+esc(p.city)+" | "+esc(p.rating)+" stars | "+esc(p.reviews)+" reviews<br>"+esc(p.contact)+"</p>"
+      +'<p class="msg">'+esc(p.message)+"</p>"
+      +'<div class="row">'+btn
+      +'<button class="btn cp" onclick="copyMsg('+i+')">Copy Message</button>'
+      +'<label class="chk"><input type="checkbox" '+(done?"checked":"")+' onchange="toggleSent('+i+',this.checked,\''+key.replace(/'/g,"\\'")+'\')"> Bhej diya</label>'
+      +"</div></div>";
+  }).join("");
+  document.getElementById("status").textContent="Data updated: "+d.updated+" | Businesses: "+d.prospects.length+" | Bhej diye: "+sent+"/"+d.prospects.length;
+}
+function copyMsg(i){navigator.clipboard.writeText(MSGS[i]).then(()=>alert("Message copy ho gaya"));}
+function toggleSent(i,v,key){
+  localStorage.setItem(key,v?"1":"");
+  document.getElementById("card"+i).classList.toggle("done",v);
+}
+loadData();
+</script></body></html>
